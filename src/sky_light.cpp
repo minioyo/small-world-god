@@ -1,0 +1,43 @@
+// NeoPixel 링: 게임 속 하늘색을 실물로 비춘다 (7차시, NeoPixel 라이브러리)
+// show() 동안 LED 12개 기준 약 0.4ms 인터럽트가 꺼지므로 3프레임(약 0.1초)에 한 번만 갱신한다.
+// 링의 앞쪽 절반(0 ~ N/2-1번)을 하늘 궤도로 보고 해·달 위치에 밝은 점을 찍는다.
+#include "sky_light.h"
+#include <Adafruit_NeoPixel.h>
+#include "config.h"
+
+static Adafruit_NeoPixel ring(NEOPIXEL_COUNT, PIN_NEOPIXEL, NEO_GRB + NEO_KHZ800);
+static uint8_t tick;
+static uint8_t rain_step;
+
+void sky_init() {
+  ring.begin();
+  ring.setBrightness(60);  // 어댑터 전류와 눈부심을 줄인다
+  ring.show();
+}
+
+static uint32_t sky_color(const Outputs& o) {
+  if (o.flash) return ring.Color(255, 255, 255);
+  if (o.night) return ring.Color(2, 4, 30);
+  if (o.twilight) return ring.Color(150, 45, 5);
+  if (o.rain) return ring.Color(25, 35, 70);
+  uint8_t l = o.daylight;  // 밝을수록 맑은 하늘색
+  return ring.Color(l / 4, 40 + l / 2, 90 + l / 2);
+}
+
+void sky_update(const Outputs& o) {
+  if (++tick < 3 && !o.flash) return;  // 번개는 바로 보여 준다
+  tick = 0;
+
+  uint32_t base = sky_color(o);
+  for (uint8_t i = 0; i < NEOPIXEL_COUNT; i++) ring.setPixelColor(i, base);
+
+  if (!o.flash) {
+    uint8_t sun = (uint16_t)o.sun_pos * (NEOPIXEL_COUNT / 2) / 256;
+    ring.setPixelColor(sun, o.night ? ring.Color(90, 90, 70) : ring.Color(255, 170, 0));
+    if (o.rain) {  // 뒤쪽 절반에 빗방울이 돈다
+      rain_step = (rain_step + 1) % (NEOPIXEL_COUNT / 2);
+      ring.setPixelColor(NEOPIXEL_COUNT / 2 + rain_step, ring.Color(0, 60, 255));
+    }
+  }
+  ring.show();
+}
