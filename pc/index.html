@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>작은 세계의 신 — 모니터</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>작은 세계의 신 <small>UNO 화면 · 디버그 콘솔</small></h1>
+  <div class="conn">
+    <span id="connState" class="pill off">연결 안 됨</span>
+    <button id="connectBtn" class="primary">연결 (1 Mbps)</button>
+  </div>
+</header>
+
+<main>
+  <section class="left">
+    <canvas id="screen" width="128" height="96"></canvas>
+    <p class="hint">이 화면의 픽셀은 전부 UNO 가 만들어 보낸 것입니다. PC 는 받은 그대로 찍기만 합니다.</p>
+
+    <div class="card">
+      <h2>통신 상태</h2>
+      <dl class="stats">
+        <dt>PC 가 받은 화면</dt><dd id="sPcFps">-</dd>
+        <dt>UNO 프레임 주기</dt><dd id="sPeriod">-</dd>
+        <dt>UNO CPU 여유</dt><dd id="sIdle">-</dd>
+        <dt>줄 늦음</dt><dd id="sLate">-</dd>
+        <dt>받은 데이터</dt><dd id="sBytes">-</dd>
+        <dt>재동기화 / 헤더 오류</dt><dd id="sResync">-</dd>
+        <dt>UNO 명령 정상 / 오류</dt><dd id="sRx">-</dd>
+        <dt>마지막 응답</dt><dd id="sAck">-</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="right">
+    <div class="card">
+      <h2>게임 <small>UNO 가 판단</small></h2>
+      <dl class="stats">
+        <dt>상태</dt><dd id="gState">-</dd>
+        <dt>날짜 · 식량 · 가족</dt><dd id="gVillage">-</dd>
+        <dt>하늘</dt><dd id="gSky">-</dd>
+        <dt>바람</dt><dd id="gWind">-</dd>
+      </dl>
+      <div class="buttons">
+        <button data-send="G" data-arg="1" data-label="게임 시작">게임 시작</button>
+        <button data-send="G" data-arg="0" data-label="타이틀로">타이틀로</button>
+        <button data-send="B" data-arg="0" data-label="가상 버튼">가상 버튼 (번개)</button>
+        <button data-send="P" data-arg="0" data-label="PING">PING</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>입력 부품 <small>값은 UNO → PC, 덮어쓰기는 PC → UNO</small></h2>
+      <table class="io">
+        <tr data-cmd="A" data-name="조준"><th>조준<small>가변저항</small></th><td class="val" id="vPot">-</td>
+          <td class="ovr"><label><input type="checkbox"> 덮어쓰기</label><input type="range" min="0" max="254" value="127"><output></output></td></tr>
+        <tr data-cmd="L" data-name="햇빛"><th>햇빛<small>조도센서</small></th><td class="val" id="vLight">-</td>
+          <td class="ovr"><label><input type="checkbox"> 덮어쓰기</label><input type="range" min="0" max="254" value="200"><output></output></td></tr>
+        <tr data-cmd="D" data-name="손 거리" data-unit=" cm"><th>손 거리<small>초음파</small></th><td class="val" id="vDist">-</td>
+          <td class="ovr"><label><input type="checkbox"> 덮어쓰기</label><input type="range" min="0" max="200" value="10"><output></output></td></tr>
+        <tr data-cmd="H" data-name="습도" data-unit=" %"><th>습도<small>DHT22</small></th><td class="val" id="vHumid">-</td>
+          <td class="ovr"><label><input type="checkbox"> 덮어쓰기</label><input type="range" min="0" max="100" value="80"><output></output></td></tr>
+        <tr><th>온도<small>DHT22</small></th><td class="val" id="vTemp">-</td><td class="ovr dim">읽기만</td></tr>
+        <tr><th>버튼<small>INT0</small></th><td class="val" id="vButtons">-</td><td class="ovr dim">위 "가상 버튼"으로 대신 누르기</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>출력 부품 <small>수동 조작은 PC → UNO</small></h2>
+      <table class="io">
+        <tr data-cmd="S" data-name="서보" data-unit="°"><th>해·달 바늘<small>서보</small></th><td class="val" id="vServo">-</td>
+          <td class="ovr"><label><input type="checkbox"> 수동</label><input type="range" min="0" max="180" value="90"><output></output></td></tr>
+        <tr data-cmd="M" data-name="모터" data-unit=" %"><th>풍차<small>DC 모터</small></th><td class="val" id="vMotor">-</td>
+          <td class="ovr"><label><input type="checkbox"> 수동</label><input type="range" min="0" max="100" value="60"><output></output></td></tr>
+        <tr data-cmd="R" data-name="릴레이" data-labels="연결,차단"><th>풍차 전원<small>릴레이</small></th><td class="val" id="vRelay">-</td>
+          <td class="ovr"><label><input type="checkbox"> 수동</label><input type="range" min="0" max="1" value="1"><output></output></td></tr>
+        <tr><th>번개 충전<small>LED</small></th><td class="val" id="vLamp">-</td><td class="ovr dim">게임이 정함</td></tr>
+        <tr><th>소리<small>부저</small></th><td class="val" id="vSound">-</td>
+          <td class="ovr"><select id="sfx">
+            <option value="1">시작</option><option value="2">천둥</option><option value="3">수확</option>
+            <option value="4">새벽</option><option value="5">배고픔</option><option value="6">게임 끝</option>
+          </select><button id="sfxBtn">재생</button></td></tr>
+      </table>
+      <div class="buttons"><button data-send="C" data-arg="0" data-label="덮어쓰기 모두 해제" id="clearBtn">덮어쓰기·수동 모두 해제</button></div>
+    </div>
+
+    <div class="card">
+      <h2>잘못된 입력 시험 <small>UNO 가 어떻게 응답하는지</small></h2>
+      <div class="buttons">
+        <button data-test="checksum">체크섬 틀림</button>
+        <button data-test="frame">끝 바이트 틀림</button>
+        <button data-test="unknown">모르는 명령</button>
+        <button data-test="range">범위 밖 값</button>
+        <button data-test="cut">잘린 패킷</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>명령 기록</h2>
+      <ol id="log"></ol>
+    </div>
+  </section>
+</main>
+
+<script src="protocol.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
