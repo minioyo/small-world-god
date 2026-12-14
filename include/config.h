@@ -28,9 +28,9 @@ const uint8_t LINE_BYTES = SCREEN_W / 4;  // 픽셀당 2비트(4색) → 한 바
 //  D8   PB0   TB6612 AIN1           포트 출력                       windmill
 //  D9   PB1   SG90 신호선           Timer1 OC1A PWM(50Hz)           servo_sun
 //  D10  PB2   TB6612 AIN2           포트 출력                       windmill
-//  D11  PB3   수동 부저             Timer2 OC2A 토글(220Ω 직렬)     buzzer
+//  D11  PB3   수동 부저             Timer2 OC2A 토글(330Ω 직렬)     buzzer
 //  D12  PB4   릴레이 모듈 IN        포트 출력                       windmill
-//  D13  PB5   LED                   포트 출력(220Ω 직렬)            lamp
+//  D13  PB5   LED                   포트 출력(1kΩ 직렬)            lamp
 //  A0   PC0   가변저항 가운데 다리  ADC0                            analog_in
 //  A1   PC1   조도센서 분압점       ADC1(GL5528 ↔ 10kΩ)             analog_in
 //  A2   PC2   TB6612 STBY           포트 출력                       windmill
