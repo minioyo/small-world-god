@@ -1,6 +1,6 @@
 // 수동 부저: Timer2 CTC 모드에서 OC2A(D11) 핀을 타이머가 직접 토글한다 (6차시 Timer)
 // tone() 과 달리 ISR 없이 하드웨어가 파형을 만들므로 UART ISR 이 바빠도 음이 흔들리지 않는다.
-// 효과음은 {주파수, 프레임 수} 표이고 buzzer_update() 가 프레임마다 한 칸씩 넘긴다(약 33ms).
+// 효과음은 {주파수, 프레임 수} 표이고 buzzer_update() 가 게임 틱마다 한 칸씩 넘긴다(약 33ms).
 #include "buzzer.h"
 #include <avr/io.h>
 #include <avr/pgmspace.h>

@@ -30,7 +30,7 @@ ISR(USART_RX_vect) {
 }
 
 void link_init() {
-  UBRR0 = F_CPU / 8 / LINK_BAUD - 1;                // 16MHz/8/1M - 1 = 1
+  UBRR0 = F_CPU / 8 / LINK_BAUD - 1;                // 16MHz/8/500k - 1 = 3
   UCSR0A = _BV(U2X0);                               // 2배속 모드
   UCSR0C = _BV(UCSZ01) | _BV(UCSZ00);               // 8비트, 패리티 없음, 스톱 1비트
   UCSR0B = _BV(RXEN0) | _BV(TXEN0) | _BV(RXCIE0);   // 송수신 켜기 + 수신 인터럽트

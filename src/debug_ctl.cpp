@@ -56,6 +56,16 @@ uint8_t debug_command(uint8_t cmd, uint8_t arg) {
         return ACK_BAD_ARG;
       }
       return ACK_OK;
+    case CMD_HUMID_BASE:
+      if (arg == 0) {
+        game_calibrate_humidity();
+      } else if (arg <= 100) {
+        world.calib_ticks = 0;
+        world.humid_base = arg;
+      } else {
+        return ACK_BAD_ARG;
+      }
+      return ACK_OK;
     case CMD_CLEAR:
       ov_aim = ov_light = ov_hand = ov_humid = AUTO;
       ov_servo = ov_motor = ov_relay = AUTO;

@@ -1,7 +1,7 @@
 // 화면 그리기 (옛 게임기의 그래픽 칩 흉내)
 // render_prepare() 가 프레임마다 "무엇을 어디에" 목록을 만들고,
 // render_line() 이 송신 직전에 한 줄씩 배경 → 비 → 스프라이트 → 번개 → 글자 순으로 겹쳐 그린다.
-// 한 줄을 그리는 데 쓸 수 있는 시간은 그 줄을 보내는 시간(34바이트 × 10µs = 340µs)보다 짧아야 한다.
+// 한 줄을 그리는 데 쓸 수 있는 시간은 그 줄을 보내는 시간(34바이트 × 20µs = 680µs)보다 짧아야 한다.
 #include "render.h"
 #include <string.h>
 #include "art.h"
@@ -16,12 +16,14 @@ const uint8_t FIELD_H = 16;
 const uint8_t CLOUD_Y = 16;
 const uint8_t RAIN_TOP = CLOUD_Y + 8;
 const uint8_t EFFECT_BOTTOM = FIELD_Y + FIELD_H;  // 비와 번개가 닿는 곳
+const uint8_t WATER_Y = FIELD_Y + FIELD_H + 2;    // 밭 아래 물 게이지 (2줄)
 const uint8_t BOLT_TOP = 8;
 
 // 색 번호 하나로 한 바이트(4픽셀)를 꽉 채운 값
 const uint8_t FILL_SKY = 0x00;
 const uint8_t FILL_DARK = 0x55;
 const uint8_t FILL_GRASS = 0xAA;
+const uint8_t FILL_RAIN = 0xFF;  // 빗줄기와 같은 색 3
 
 // ── 이번 프레임에 그릴 것 ──
 struct Sprite {
@@ -180,9 +182,8 @@ void render_prepare() {
   // 밭의 작물: 한 밭에 3포기. x 를 4의 배수에 두면 blit_row 가 비트를 밀지 않아 빠르다
   // (작물 줄은 스프라이트가 가장 많은 줄이라 한 줄 그리기 시간에 여유를 둔다)
   for (uint8_t f = 0; f < FIELD_COUNT; f++) {
-    uint8_t stage = world.fields[f].growth >> 6;
-    if (stage == 0) continue;
-    const uint8_t* img = stage == 1 ? SPR_CROP1 : stage == 2 ? SPR_CROP2 : SPR_CROP3;
+    uint8_t stage = world.fields[f].growth >> 6;  // 0 새싹 → 3 다 자람
+    const uint8_t* img = stage == 0 ? SPR_CROP0 : stage == 1 ? SPR_CROP1 : stage == 2 ? SPR_CROP2 : SPR_CROP3;
     for (uint8_t k = 0; k < 3; k++) add_sprite(img, FIELD_X[f] + k * 12, FIELD_Y + 4);
   }
 
@@ -219,6 +220,12 @@ static void draw_background(uint8_t y, uint8_t* out) {
     memset(out, FILL_GRASS, LINE_BYTES);
     if (y >= FIELD_Y && y < FIELD_Y + FIELD_H) {  // 밭은 4픽셀 경계라 바이트로 채운다
       for (uint8_t f = 0; f < FIELD_COUNT; f++) memset(out + FIELD_X[f] / 4, FILL_DARK, FIELD_W / 4);
+    } else if (y == WATER_Y || y == WATER_Y + 1) {  // 밭 아래 물 게이지: 빈 칸이면 그 밭에 비가 필요하다
+      for (uint8_t f = 0; f < FIELD_COUNT; f++) {
+        uint8_t full = (world.fields[f].water + 31) >> 5;  // 물 0~255 → 0~8바이트 (0~32픽셀)
+        memset(out + FIELD_X[f] / 4, FILL_DARK, FIELD_W / 4);
+        memset(out + FIELD_X[f] / 4, FILL_RAIN, full);
+      }
     }
   }
 }

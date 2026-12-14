@@ -1,7 +1,7 @@
 // 작은 세계의 신 — 프레임 루프
 // 아두이노가 게임 로직과 화면 신호(픽셀)를 모두 만들고, PC 는 받은 픽셀을 찍는 모니터일 뿐이다.
 //
-// loop() 한 번 = 화면 한 장 (약 30fps):
+// loop() 한 번 = 화면 한 장 (500kbps 에서 약 15fps, 게임은 그동안 2틱):
 //   ① 수직 귀선(vblank): 송신이 쉬는 동안 PC 명령 → 센서 → 게임 → 부품 → 헤더 준비
 //   ② 화면 송신: 헤더 + 96줄. UART 송신 ISR 이 한 줄을 보내는 동안 다음 줄을 그린다
 #include <Arduino.h>
@@ -65,6 +65,7 @@ static void fill_header(uint8_t* h) {
   h[H_BUTTONS] = button_total;
   h[H_SERVO] = out.servo_deg;
   h[H_MOTOR] = out.motor_pwm;
+  h[H_HUMID_BASE] = world.humid_base;
 
   uint8_t flags = 0;
   if (out.relay_cut) flags |= FLAG_RELAY_CUT;
@@ -73,6 +74,7 @@ static void fill_header(uint8_t* h) {
   if (out.night) flags |= FLAG_NIGHT;
   if (climate_ok()) flags |= FLAG_DHT_OK;
   if (buzzer_busy()) flags |= FLAG_SOUND;
+  if (world.calib_ticks) flags |= FLAG_CALIB;
   h[H_FLAGS] = flags;
   h[H_OVERRIDE] = debug_override_bits();
 
@@ -104,9 +106,12 @@ void loop() {
   link_poll(debug_command);  // PC 명령
   read_inputs();             // 센서 → in
   debug_apply_inputs(in);    // PC 가 덮어쓴 센서 값
-  game_update(in, out);      // 게임 한 프레임 → out
-  debug_apply_outputs(out);  // PC 가 직접 조작하는 출력
-  write_outputs();           // out → 부품
+  for (uint8_t t = 0; t < TICKS_PER_FRAME; t++) {
+    game_update(in, out);      // 게임 한 틱 (약 33ms) → out
+    debug_apply_outputs(out);  // PC 가 직접 조작하는 출력
+    write_outputs();           // out → 부품 (효과음도 틱마다 한 칸)
+    in.presses = 0;            // 버튼 누름은 첫 틱에만 센다
+  }
   render_prepare();          // 이번 프레임에 그릴 것
   fill_header(video_header());
   sonar_ping();              // 에코가 화면 송신 중에 돌아오도록 맨 끝에

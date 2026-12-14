@@ -29,7 +29,7 @@ struct Locust {
 
 struct World {
   GameState state;
-  uint16_t frame;     // 프레임 번호 (약 30fps)
+  uint16_t frame;     // 틱 번호 (초당 약 30)
   uint8_t timer;      // OVER 화면 대기
 
   // 하늘과 날씨: 어느 상태에서나 돈다
@@ -42,6 +42,9 @@ struct World {
   uint8_t wind;       // 바람 0~100 (손 거리)
   int16_t cloud_x8;   // 구름 x × 8 (1/8 픽셀 단위로 천천히 움직이려고)
   uint8_t humid_base; // 평소 습도. 이보다 많이 높으면 입김 → 비
+  uint16_t calib_ticks;  // 습도 기준을 재는 남은 틱 (0 = 다 잼)
+  uint16_t calib_sum;
+  uint16_t calib_n;
   bool raining;
   uint8_t blade;      // 화면 속 풍차 날개 각
 
@@ -63,6 +66,7 @@ extern World world;
 void game_init();
 void game_start();     // 새 게임 → PLAY
 void game_to_title();  // → TITLE
+void game_calibrate_humidity();  // 습도 기준을 10초 동안 다시 잰다 (교실마다 습도가 다르다)
 void game_update(const Inputs& in, Outputs& out);  // 한 프레임 진행
 
 inline int16_t cloud_x() { return world.cloud_x8 >> 3; }

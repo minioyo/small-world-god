@@ -2,8 +2,8 @@
 // 게임 판단은 하지 않는다 (게임 로직은 전부 UNO 에 있다).
 'use strict';
 
-const BAUD = 1000000;
-const ACK_TIMEOUT_MS = 400;  // 프레임이 약 33ms 라 보통 100ms 안에 응답이 온다
+const BAUD = 500000;  // UNO 의 USB 칩(16U2)이 초당 약 64kB 까지만 넘겨서 1Mbps 는 데이터가 빠진다
+const ACK_TIMEOUT_MS = 400;  // 프레임이 약 66ms 라 보통 150ms 안에 응답이 온다
 const MAX_TRIES = 3;
 
 const $ = id => document.getElementById(id);
@@ -97,7 +97,7 @@ async function disconnect() {
 function setConnected(on) {
   $('connState').textContent = on ? '연결됨' : '연결 안 됨';
   $('connState').className = 'pill ' + (on ? 'on' : 'off');
-  $('connectBtn').textContent = on ? '연결 끊기' : '연결 (1 Mbps)';
+  $('connectBtn').textContent = on ? '연결 끊기' : '연결 (500 kbps)';
 }
 
 $('connectBtn').addEventListener('click', () => (port ? disconnect() : connect()));
@@ -311,6 +311,8 @@ function refresh() {
   setValue('vLight', `${h.light}`, o & OVR.LIGHT);
   setValue('vDist', h.dist === 255 ? '손 없음' : `${h.dist} cm`, o & OVR.HAND);
   setValue('vHumid', `${h.humid} %`, o & OVR.HUMID);
+  setText('vHumidBase', h.flags & FLAG.CALIB ? '재는 중 (10초 평균)'
+    : h.humidBase === 255 ? '없음 (DHT22 확인)' : `${h.humidBase} % → ${h.humidBase + 5} % 이상이면 비`);
   setText('vTemp', h.flags & FLAG.DHT_OK ? `${h.temp} °C` : `${h.temp} °C (읽기 실패)`);
   setText('vButtons', `${h.buttons}번 누름`);
   setValue('vServo', `${h.servo}°`, o & OVR.SERVO);

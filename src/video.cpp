@@ -28,7 +28,7 @@ static uint32_t last_start_us;
 static uint32_t last_wait_us;  // 지난 프레임에서 송신을 기다린 시간 = CPU 여유
 static uint8_t last_late;
 
-// UDR0(송신 버퍼)가 빌 때마다 불린다: 1Mbps 면 10µs 마다
+// UDR0(송신 버퍼)가 빌 때마다 불린다: 500kbps 면 20µs 마다
 ISR(USART_UDRE_vect) {
   const uint8_t* p = tx_ptr;
   if (p != tx_end) {  // 덩어리 안의 다음 바이트

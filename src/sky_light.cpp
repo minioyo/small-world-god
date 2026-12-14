@@ -1,11 +1,12 @@
 // NeoPixel 링: 게임 속 하늘색을 실물로 비춘다 (7차시, NeoPixel 라이브러리)
-// show() 동안 LED 12개 기준 약 0.4ms 인터럽트가 꺼지므로 3프레임(약 0.1초)에 한 번만 갱신한다.
+// 키트 링은 RGBW(LED 하나에 G·R·B·W 4바이트) 라서 NEO_GRBW. W(흰색 LED)는 쓰지 않고 0 으로 둔다.
+// show() 동안 LED 16개 × 32비트 기준 약 0.65ms 인터럽트가 꺼지므로 3프레임(약 0.1초)에 한 번만 갱신한다.
 // 링의 앞쪽 절반(0 ~ N/2-1번)을 하늘 궤도로 보고 해·달 위치에 밝은 점을 찍는다.
 #include "sky_light.h"
 #include <Adafruit_NeoPixel.h>
 #include "config.h"
 
-static Adafruit_NeoPixel ring(NEOPIXEL_COUNT, PIN_NEOPIXEL, NEO_GRB + NEO_KHZ800);
+static Adafruit_NeoPixel ring(NEOPIXEL_COUNT, PIN_NEOPIXEL, NEO_GRBW + NEO_KHZ800);
 static uint8_t tick;
 static uint8_t rain_step;
 

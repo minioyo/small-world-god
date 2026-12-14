@@ -1,5 +1,5 @@
 // UNO ↔ PC 프로토콜. 펌웨어 include/protocol.h 와 숫자가 같아야 한다.
-// 통신 설정: 1,000,000 bps, 8비트, 패리티 없음, 스톱 1비트 (8N1)
+// 통신 설정: 500,000 bps, 8비트, 패리티 없음, 스톱 1비트 (8N1)
 'use strict';
 
 const SCREEN_W = 128;
@@ -7,8 +7,8 @@ const SCREEN_H = 96;
 const LINE_BYTES = 32;                  // 픽셀당 2비트 → 한 줄 128픽셀 = 32바이트
 const FRAME_SYNC = [0xA5, 0x5A, 0xC3];  // 프레임 시작 (헤더 0~2번)
 const LINE_SYNC = 0x96;                 // 줄 시작
-const PROTOCOL_VERSION = 2;
-const HEADER_LEN = 35;
+const PROTOCOL_VERSION = 3;
+const HEADER_LEN = 36;
 const AUTO = 255;                       // 덮어쓰기 해제
 
 // 헤더 안의 위치
@@ -17,10 +17,10 @@ const H = {
   STATE: 14, DAY: 15, FOOD: 16, PEOPLE: 17, SKY: 18, WIND: 19,
   POT: 20, LIGHT: 21, DIST: 22, TEMP: 23, HUMID: 24, BUTTONS: 25,
   SERVO: 26, MOTOR: 27, FLAGS: 28, OVERRIDE: 29,
-  ACK_SEQ: 30, ACK_CODE: 31, RX_OK: 32, RX_ERR: 33, CHECKSUM: 34,
+  ACK_SEQ: 30, ACK_CODE: 31, RX_OK: 32, RX_ERR: 33, HUMID_BASE: 34, CHECKSUM: 35,
 };
 
-const FLAG = { RELAY_CUT: 0x01, LAMP: 0x02, RAIN: 0x04, NIGHT: 0x08, DHT_OK: 0x10, SOUND: 0x20 };
+const FLAG = { RELAY_CUT: 0x01, LAMP: 0x02, RAIN: 0x04, NIGHT: 0x08, DHT_OK: 0x10, SOUND: 0x20, CALIB: 0x40 };
 const OVR = { AIM: 0x01, LIGHT: 0x02, HAND: 0x04, HUMID: 0x08, SERVO: 0x10, MOTOR: 0x20, RELAY: 0x40 };
 const ACK = { OK: 0, UNKNOWN_CMD: 1, BAD_ARG: 2, BAD_CHECKSUM: 3, BAD_FRAME: 4 };
 const ACK_TEXT = ['OK', '모르는 명령', '값 범위 밖', '체크섬 오류', '형식 오류'];
@@ -65,6 +65,7 @@ function parseHeader(h) {
     ackCode: h[H.ACK_CODE],
     rxOk: h[H.RX_OK],
     rxErr: h[H.RX_ERR],
+    humidBase: h[H.HUMID_BASE],
   };
 }
 

@@ -8,13 +8,14 @@
 
 World world;
 
-// ── 조정 값 (약 30fps 기준) ──
+// ── 조정 값 (초당 약 30틱 기준. 화면 한 장에 2틱) ──
 const uint16_t DAY_FRAMES = 900;    // 낮 30초
 const uint16_t NIGHT_FRAMES = 450;  // 밤 15초
 const uint16_t TWILIGHT_FRAMES = 60;
 const uint8_t HAND_NEAR_CM = 3;     // 이보다 가까우면 최대 바람
 const uint8_t HAND_FAR_CM = 40;     // 이보다 멀면 바람 없음
 const uint8_t RAIN_RISE = 5;        // 평소 습도보다 5% 이상 높으면 비
+const uint16_t CALIB_TICKS = 300;   // 습도 기준을 재는 시간 10초
 const uint8_t BOLT_FRAMES = 8;
 const uint8_t BOLT_COOLDOWN = 45;   // 1.5초
 const uint8_t BOLT_RANGE = 6;       // 번개 x 에서 이만큼 안의 메뚜기가 맞는다
@@ -47,12 +48,19 @@ static void reset_village() {
   memset(world.locusts, 0, sizeof(world.locusts));
 }
 
+void game_calibrate_humidity() {
+  world.calib_ticks = CALIB_TICKS;
+  world.calib_sum = 0;
+  world.calib_n = 0;
+}
+
 void game_init() {
   memset(&world, 0, sizeof(world));
-  world.humid_base = 255;  // 첫 습도 값을 기준으로 잡게 한다
+  world.humid_base = 255;  // 기준을 다 잴 때까지는 비가 오지 않는다
   world.cloud_x8 = 40 * 8;
   reset_village();
   world.state = ST_TITLE;
+  game_calibrate_humidity();  // 켤 때 한 번 잰다
 }
 
 void game_start() {
@@ -60,6 +68,7 @@ void game_start() {
   reset_village();
   world.state = ST_PLAY;
   pending_sfx = SFX_START;
+  game_calibrate_humidity();  // 게임을 시작할 때마다 그 자리의 습도로 다시 잰다
 }
 
 void game_to_title() { world.state = ST_TITLE; }
@@ -88,8 +97,20 @@ static void update_weather(const Inputs& in) {
   if (world.cloud_x8 > SCREEN_W * 8) world.cloud_x8 = -CLOUD_W * 8;
   world.blade += world.wind / 4;
 
-  // 입김: 습도가 평소(기준)보다 RAIN_RISE 이상 오르면 비. 기준은 내려갈 땐 바로, 올라갈 땐 천천히 따라간다
-  if (in.humidity < world.humid_base) {
+  // 습도 기준 재기: 10초 동안의 평균. 그동안은 비가 오지 않는다.
+  // DHT22 가 아직 한 번도 못 읽었으면 습도가 0 이라 그 값은 빼고 평균을 낸다.
+  if (world.calib_ticks) {
+    if (in.humidity) {
+      world.calib_sum += in.humidity;
+      world.calib_n++;
+    }
+    if (--world.calib_ticks == 0 && world.calib_n) world.humid_base = world.calib_sum / world.calib_n;
+    world.raining = false;
+    return;
+  }
+
+  // 입김: 습도가 기준보다 RAIN_RISE 이상 오르면 비. 기준은 내려갈 땐 바로, 올라갈 땐 천천히 따라간다
+  if (in.humidity && in.humidity < world.humid_base) {
     world.humid_base = in.humidity;
   } else if ((world.frame & 255) == 0 && world.humid_base < in.humidity) {
     world.humid_base++;  // 약 8.5초에 1%

@@ -12,6 +12,6 @@ struct LinkStats {
   uint8_t rx_err;    // 오류 수
 };
 
-void link_init();                       // 1Mbps 8N1, 수신 인터럽트 켜기
+void link_init();                       // 500kbps 8N1, 수신 인터럽트 켜기
 void link_poll(CommandHandler handler);  // 받은 바이트를 패킷으로 맞춰 명령 실행
 const LinkStats& link_stats();
