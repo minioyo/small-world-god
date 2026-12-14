@@ -66,6 +66,8 @@ static void fill_header(uint8_t* h) {
   h[H_SERVO] = out.servo_deg;
   h[H_MOTOR] = out.motor_pwm;
   h[H_HUMID_BASE] = world.humid_base;
+  h[H_LIGHT_BASE] = world.light_base;
+  h[H_SUN] = world.sun;
 
   uint8_t flags = 0;
   if (out.relay_cut) flags |= FLAG_RELAY_CUT;

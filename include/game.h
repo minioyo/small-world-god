@@ -38,13 +38,16 @@ struct World {
   bool is_twilight;   // 새벽·노을
   uint8_t sky_pos;    // 해(낮)·달(밤)의 진행 0~255
   uint8_t light;      // 햇빛 (조도센서)
+  uint8_t light_base; // 평소 밝기 (시작 후 10초 평균) = 햇빛 2단계
+  uint8_t sun;        // 햇빛 단계 0 가림, 1 조금 어두움, 2 평소, 3 더 밝음
   uint8_t aim_x;      // 번개 조준 x (가변저항)
   uint8_t wind;       // 바람 0~100 (손 거리)
   int16_t cloud_x8;   // 구름 x × 8 (1/8 픽셀 단위로 천천히 움직이려고)
   uint8_t humid_base; // 평소 습도. 이보다 많이 높으면 입김 → 비
-  uint16_t calib_ticks;  // 습도 기준을 재는 남은 틱 (0 = 다 잼)
+  uint16_t calib_ticks;  // 습도·햇빛 기준을 재는 남은 틱 (0 = 다 잼)
   uint16_t calib_sum;
   uint16_t calib_n;
+  uint32_t calib_light_sum;
   bool raining;
   uint8_t blade;      // 화면 속 풍차 날개 각
 
@@ -66,7 +69,7 @@ extern World world;
 void game_init();
 void game_start();     // 새 게임 → PLAY
 void game_to_title();  // → TITLE
-void game_calibrate_humidity();  // 습도 기준을 10초 동안 다시 잰다 (교실마다 습도가 다르다)
+void game_calibrate();  // 습도·햇빛 기준을 10초 동안 다시 잰다 (교실마다 습도와 밝기가 다르다)
 void game_update(const Inputs& in, Outputs& out);  // 한 프레임 진행
 
 inline int16_t cloud_x() { return world.cloud_x8 >> 3; }

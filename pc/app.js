@@ -313,6 +313,8 @@ function refresh() {
   setValue('vHumid', `${h.humid} %`, o & OVR.HUMID);
   setText('vHumidBase', h.flags & FLAG.CALIB ? '재는 중 (10초 평균)'
     : h.humidBase === 255 ? '없음 (DHT22 확인)' : `${h.humidBase} % → ${h.humidBase + 5} % 이상이면 비`);
+  const SUN_TEXT = ['0 (가림, 안 자람)', '1 (조금 어두움)', '2 (평소)', '3 (더 밝음, 빨리 자람)'];
+  setText('vLightBase', h.flags & FLAG.CALIB ? '재는 중 (10초 평균)' : `평소 ${h.lightBase} → 지금 햇빛 ${SUN_TEXT[h.sun] ?? h.sun}`);
   setText('vTemp', h.flags & FLAG.DHT_OK ? `${h.temp} °C` : `${h.temp} °C (읽기 실패)`);
   setText('vButtons', `${h.buttons}번 누름`);
   setValue('vServo', `${h.servo}°`, o & OVR.SERVO);

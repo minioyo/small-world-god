@@ -63,7 +63,8 @@
         <tr data-cmd="H" data-name="습도" data-unit=" %"><th>습도<small>DHT22</small></th><td class="val" id="vHumid">-</td>
           <td class="ovr"><label><input type="checkbox"> 덮어쓰기</label><input type="range" min="0" max="100" value="80"><output></output></td></tr>
         <tr><th>습도 기준<small>시작 후 10초 평균</small></th><td class="val" id="vHumidBase">-</td>
-          <td class="ovr"><button data-send="K" data-arg="0" data-label="습도 기준 다시 재기">다시 재기 (10초)</button></td></tr>
+          <td class="ovr"><button data-send="K" data-arg="0" data-label="기준 다시 재기">습도, 햇빛 기준 다시 재기 (10초)</button></td></tr>
+        <tr><th>햇빛 기준<small>시작 후 10초 평균</small></th><td class="val" id="vLightBase">-</td><td class="ovr dim">평소 밝기 = 2단계, 가리면 0, 손전등이면 3</td></tr>
         <tr><th>온도<small>DHT22</small></th><td class="val" id="vTemp">-</td><td class="ovr dim">읽기만</td></tr>
         <tr><th>버튼<small>INT0</small></th><td class="val" id="vButtons">-</td><td class="ovr dim">위 "가상 버튼"으로 대신 누르기</td></tr>
       </table>

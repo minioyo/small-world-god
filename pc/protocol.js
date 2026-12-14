@@ -7,8 +7,8 @@ const SCREEN_H = 96;
 const LINE_BYTES = 32;                  // 픽셀당 2비트 → 한 줄 128픽셀 = 32바이트
 const FRAME_SYNC = [0xA5, 0x5A, 0xC3];  // 프레임 시작 (헤더 0~2번)
 const LINE_SYNC = 0x96;                 // 줄 시작
-const PROTOCOL_VERSION = 3;
-const HEADER_LEN = 36;
+const PROTOCOL_VERSION = 4;
+const HEADER_LEN = 38;
 const AUTO = 255;                       // 덮어쓰기 해제
 
 // 헤더 안의 위치
@@ -17,7 +17,7 @@ const H = {
   STATE: 14, DAY: 15, FOOD: 16, PEOPLE: 17, SKY: 18, WIND: 19,
   POT: 20, LIGHT: 21, DIST: 22, TEMP: 23, HUMID: 24, BUTTONS: 25,
   SERVO: 26, MOTOR: 27, FLAGS: 28, OVERRIDE: 29,
-  ACK_SEQ: 30, ACK_CODE: 31, RX_OK: 32, RX_ERR: 33, HUMID_BASE: 34, CHECKSUM: 35,
+  ACK_SEQ: 30, ACK_CODE: 31, RX_OK: 32, RX_ERR: 33, HUMID_BASE: 34, LIGHT_BASE: 35, SUN: 36, CHECKSUM: 37,
 };
 
 const FLAG = { RELAY_CUT: 0x01, LAMP: 0x02, RAIN: 0x04, NIGHT: 0x08, DHT_OK: 0x10, SOUND: 0x20, CALIB: 0x40 };
@@ -66,6 +66,8 @@ function parseHeader(h) {
     rxOk: h[H.RX_OK],
     rxErr: h[H.RX_ERR],
     humidBase: h[H.HUMID_BASE],
+    lightBase: h[H.LIGHT_BASE],
+    sun: h[H.SUN],
   };
 }
 

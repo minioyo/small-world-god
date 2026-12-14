@@ -58,7 +58,7 @@ uint8_t debug_command(uint8_t cmd, uint8_t arg) {
       return ACK_OK;
     case CMD_HUMID_BASE:
       if (arg == 0) {
-        game_calibrate_humidity();
+        game_calibrate();
       } else if (arg <= 100) {
         world.calib_ticks = 0;
         world.humid_base = arg;

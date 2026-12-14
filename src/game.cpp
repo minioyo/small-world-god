@@ -15,7 +15,7 @@ const uint16_t TWILIGHT_FRAMES = 60;
 const uint8_t HAND_NEAR_CM = 3;     // 이보다 가까우면 최대 바람
 const uint8_t HAND_FAR_CM = 40;     // 이보다 멀면 바람 없음
 const uint8_t RAIN_RISE = 5;        // 평소 습도보다 5% 이상 높으면 비
-const uint16_t CALIB_TICKS = 300;   // 습도 기준을 재는 시간 10초
+const uint16_t CALIB_TICKS = 300;   // 습도·햇빛 기준을 재는 시간 10초
 const uint8_t BOLT_FRAMES = 8;
 const uint8_t BOLT_COOLDOWN = 45;   // 1.5초
 const uint8_t BOLT_RANGE = 6;       // 번개 x 에서 이만큼 안의 메뚜기가 맞는다
@@ -45,22 +45,25 @@ static void reset_village() {
   world.relay_timer = 0;
   world.spawn_timer = 300;
   memset(world.fields, 0, sizeof(world.fields));
+  for (Field& f : world.fields) f.water = 128;  // 물이 반쯤 있어서 시작하자마자 자란다
   memset(world.locusts, 0, sizeof(world.locusts));
 }
 
-void game_calibrate_humidity() {
+void game_calibrate() {
   world.calib_ticks = CALIB_TICKS;
   world.calib_sum = 0;
   world.calib_n = 0;
+  world.calib_light_sum = 0;
 }
 
 void game_init() {
   memset(&world, 0, sizeof(world));
   world.humid_base = 255;  // 기준을 다 잴 때까지는 비가 오지 않는다
+  world.light_base = 128;  // 첫 기준을 잴 때까지 쓰는 보통 밝기
   world.cloud_x8 = 40 * 8;
   reset_village();
   world.state = ST_TITLE;
-  game_calibrate_humidity();  // 켤 때 한 번 잰다
+  game_calibrate();  // 켤 때 한 번 잰다
 }
 
 void game_start() {
@@ -68,14 +71,24 @@ void game_start() {
   reset_village();
   world.state = ST_PLAY;
   pending_sfx = SFX_START;
-  game_calibrate_humidity();  // 게임을 시작할 때마다 그 자리의 습도로 다시 잰다
+  game_calibrate();  // 게임을 시작할 때마다 그 자리의 습도·밝기로 다시 잰다
 }
 
 void game_to_title() { world.state = ST_TITLE; }
 
+// 햇빛 단계: 시작할 때 잰 평소 밝기를 2단계로 본다.
+// 평소의 절반보다 어두우면(손으로 가림) 0, 평소보다 조금 어두우면 1, 평소 + 24 이상(손전등)이면 3
+static uint8_t sun_level(uint8_t light, uint8_t base) {
+  if ((uint16_t)light * 2 < base) return 0;
+  if ((uint16_t)light * 8 < (uint16_t)base * 7) return 1;
+  uint8_t bright = base > 226 ? 250 : base + 24;
+  return light >= bright ? 3 : 2;
+}
+
 // ── 날씨: 조준, 바람, 구름, 비 ──
 static void update_weather(const Inputs& in) {
   world.light = in.light;
+  world.sun = sun_level(in.light, world.light_base);
   world.aim_x = in.aim >> 1;  // 0~255 → 화면 x 0~127
 
   // 손이 가까울수록 센 바람
@@ -97,14 +110,18 @@ static void update_weather(const Inputs& in) {
   if (world.cloud_x8 > SCREEN_W * 8) world.cloud_x8 = -CLOUD_W * 8;
   world.blade += world.wind / 4;
 
-  // 습도 기준 재기: 10초 동안의 평균. 그동안은 비가 오지 않는다.
+  // 습도·햇빛 기준 재기: 10초 동안의 평균. 그동안은 비가 오지 않는다.
   // DHT22 가 아직 한 번도 못 읽었으면 습도가 0 이라 그 값은 빼고 평균을 낸다.
   if (world.calib_ticks) {
     if (in.humidity) {
       world.calib_sum += in.humidity;
       world.calib_n++;
     }
-    if (--world.calib_ticks == 0 && world.calib_n) world.humid_base = world.calib_sum / world.calib_n;
+    world.calib_light_sum += in.light;
+    if (--world.calib_ticks == 0) {
+      if (world.calib_n) world.humid_base = world.calib_sum / world.calib_n;
+      world.light_base = world.calib_light_sum / CALIB_TICKS;
+    }
     world.raining = false;
     return;
   }
@@ -160,7 +177,7 @@ static bool cloud_over(uint8_t f) {
 
 // ── 밭: 비가 물을 주고, 햇빛이 키운다 ──
 static void update_fields() {
-  uint8_t sun = world.is_day ? world.light >> 6 : 0;  // 햇빛 세기 0~3
+  uint8_t sun = world.is_day ? world.sun : 0;  // 햇빛 단계 0~3 (밤에는 0)
   for (uint8_t i = 0; i < FIELD_COUNT; i++) {
     Field& f = world.fields[i];
     if (world.raining && cloud_over(i)) {
@@ -168,7 +185,7 @@ static void update_fields() {
     } else if (world.is_day && f.water && world.frame % 6 == 0) {
       f.water--;  // 햇볕에 마른다
     }
-    if (f.water && sun && world.frame % 4 == 0) {
+    if (f.water && sun && world.frame % 2 == 0) {  // 2틱마다 단계만큼 (평소 2단계면 약 8.5초에 수확)
       uint16_t g = f.growth + sun;
       if (g >= 255) {  // 다 자람 → 수확
         f.growth = 0;
@@ -196,7 +213,7 @@ static void spawn_locust() {
 static void update_locusts() {
   if (--world.spawn_timer == 0) {
     spawn_locust();
-    world.spawn_timer = world.is_day ? 240 + rand8() : 60 + rand8() / 2;  // 낮 8~16초, 밤 2~6초
+    world.spawn_timer = world.is_day ? 360 + rand8() : 60 + rand8() / 2;  // 낮 12~20초, 밤 2~6초
   }
   for (Locust& l : world.locusts) {
     if (!l.alive) continue;
@@ -210,10 +227,9 @@ static void update_locusts() {
     }
     if (l.x == goal && world.frame % 3 == 0) {
       Field& f = world.fields[l.target];
-      if (f.growth >= 2) {
-        f.growth -= 2;
+      if (f.growth) {
+        f.growth--;  // 3틱에 1 (초당 10): 성장보다 느려서 쫓지 않으면 천천히만 자란다
       } else {
-        f.growth = 0;
         l.target = rand8() % FIELD_COUNT;  // 다 먹었으면 다른 밭으로
       }
     }

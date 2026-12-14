@@ -37,6 +37,15 @@ const uint8_t LINE_BYTES = SCREEN_W / 4;  // 픽셀당 2비트(4색) → 한 바
 const uint8_t PIN_DHT = 4;
 const uint8_t PIN_NEOPIXEL = 6;
 const uint8_t NEOPIXEL_COUNT = 16;  // 링의 LED 개수 (지급품 16개)
+// 링의 번호가 감긴 방향에 따라 해·달 점이 화면과 반대로 돌 수 있다. 반대로 돌면 1 (0~7번을 거꾸로 쓴다)
+#define NEOPIXEL_REVERSED 1
+// 해·달이 지나가는 LED: SKY_ARC_FIRST 번부터 SKY_ARC_LEDS 개 (실물 링을 단 위치에 맞춤, 지금 2~9번)
+// NEOPIXEL_REVERSED 면 큰 번호(9)에서 뜨고 작은 번호(2)에서 진다. 나머지 LED(10~15, 0~1번)는 빗방울
+const uint8_t SKY_ARC_FIRST = 2;
+const uint8_t SKY_ARC_LEDS = 8;
+
+// 서보를 반대 방향으로 달아서 해·달 바늘이 화면과 반대로 돌면 1 (0° ↔ 180°). PC 수동 각도도 같이 뒤집힌다
+#define SERVO_REVERSED 1
 const uint8_t ADC_POT = 0;
 const uint8_t ADC_LIGHT = 1;
 

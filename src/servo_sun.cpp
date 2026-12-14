@@ -4,6 +4,7 @@
 // 하드웨어 PWM 은 타이머가 핀을 직접 바꾸므로 인터럽트와 상관없이 펄스 폭이 정확하다.
 #include "servo_sun.h"
 #include <avr/io.h>
+#include "config.h"
 
 // 분주 8 → 16MHz/8 = 2MHz, 한 칸 0.5µs
 const uint16_t PERIOD_TICKS = 40000;  // 20ms (50Hz)
@@ -21,6 +22,9 @@ void servo_init() {
 
 void servo_write(uint8_t deg) {
   if (deg > 180) deg = 180;
+#if SERVO_REVERSED
+  deg = 180 - deg;  // 반대로 단 서보: 해 뜸(0°)이 실제로는 180° 쪽
+#endif
   // OCR1A 는 PWM 모드에서 주기 끝에 반영되므로(이중 버퍼) 아무 때나 써도 펄스가 깨지지 않는다
   OCR1A = MIN_TICKS + (uint32_t)deg * (MAX_TICKS - MIN_TICKS) / 180;
 }

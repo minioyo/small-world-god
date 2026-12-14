@@ -10,7 +10,7 @@ const uint8_t FRAME_SYNC0 = 0xA5;
 const uint8_t FRAME_SYNC1 = 0x5A;
 const uint8_t FRAME_SYNC2 = 0xC3;
 const uint8_t LINE_SYNC = 0x96;
-const uint8_t PROTOCOL_VERSION = 3;
+const uint8_t PROTOCOL_VERSION = 4;
 
 // 헤더 안의 위치. 센서 값과 상태를 함께 싣는다.
 enum HeaderField : uint8_t {
@@ -49,8 +49,10 @@ enum HeaderField : uint8_t {
   H_RX_OK = 32,      // 정상 패킷 수 (255 다음 0)
   H_RX_ERR = 33,     // 오류 수: 체크섬·형식·유실·하드웨어
   H_HUMID_BASE = 34, // 습도 기준 % (기준 + 5% 이상이면 비, 255 = 아직 없음)
-  H_CHECKSUM = 35,   // 3~34번 바이트 XOR
-  HEADER_LEN = 36
+  H_LIGHT_BASE = 35, // 평소 밝기 (조도 0~255, 10초 평균) = 햇빛 2단계
+  H_SUN = 36,        // 지금 햇빛 단계 0~3
+  H_CHECKSUM = 37,   // 3~36번 바이트 XOR
+  HEADER_LEN = 38
 };
 
 // H_FLAGS 비트
@@ -60,7 +62,7 @@ const uint8_t FLAG_RAIN = 0x04;       // 비가 옴
 const uint8_t FLAG_NIGHT = 0x08;      // 밤
 const uint8_t FLAG_DHT_OK = 0x10;     // DHT22 마지막 읽기 성공
 const uint8_t FLAG_SOUND = 0x20;      // 부저 소리 나는 중
-const uint8_t FLAG_CALIB = 0x40;      // 습도 기준을 재는 중 (10초)
+const uint8_t FLAG_CALIB = 0x40;      // 습도·햇빛 기준을 재는 중 (10초)
 
 // H_OVERRIDE 비트
 const uint8_t OVR_AIM = 0x01;
@@ -91,7 +93,7 @@ enum Command : uint8_t {
   CMD_SOUND = 'T',   // 효과음 재생 1~6
   CMD_GAME = 'G',    // 0 타이틀로, 1 게임 시작
   CMD_CLEAR = 'C',   // 덮어쓰기 모두 해제
-  CMD_HUMID_BASE = 'K',  // 습도 기준: 0 다시 재기(10초), 1~100 그 값으로 정하기
+  CMD_HUMID_BASE = 'K',  // 기준: 0 습도·햇빛 다시 재기(10초), 1~100 습도 기준을 그 값으로
 };
 
 enum AckCode : uint8_t {
